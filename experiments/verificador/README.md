@@ -55,6 +55,27 @@ python experiments/verificador/metricas.py experiments/verificador/predicciones_
 
 Algunos modelos abiertos no aceptan respuestas con esquema JSON. Si un gráfico falla, sus textos quedan fuera de las métricas y el reporte lo indica.
 
+**`--json-en-prompt`.** Llama-3.3-70B-Instruct y Phi-4 en Foundry ignoran el esquema que el verificador manda como `response_format` y contestan en prosa, así que las 95 llamadas fallaban. Con esta opción, `evaluar.py` quita `response_format`, agrega a las instrucciones del verificador el formato JSON esperado y toma el primer objeto JSON de la respuesta. Las instrucciones y los datos son los mismos, salvo ese párrafo final. No cambia nada en `agents/`: el envoltorio (`JsonInPrompt`) vive en `evaluar.py`, y sus respuestas se guardan en caché aparte.
+
+```powershell
+python experiments/verificador/evaluar.py --modelo llama-3.3-70b-baja-insights --etiqueta llama-3.3-70b --json-en-prompt --concurrency 1
+python experiments/verificador/evaluar.py --modelo phi-4-baja-insights --etiqueta phi-4 --json-en-prompt --concurrency 1
+```
+
+`--concurrency 1` porque en una suscripción de estudiante la cuota de estos modelos es de 20 mil tokens por minuto.
+
+**Los segundos por gráfico de `resultados.md` no son latencia.** En la corrida de gpt-4.1-mini incluyen la espera en la cola (4 llamadas a la vez). En Llama y Phi-4, la primera corrida dejó un gráfico sin respuesta y se completó con una segunda corrida que leyó los otros 94 de la caché, así que ahí `resultados.md` dice "1 llamadas" y el tiempo es el de leer la caché. En total, cada modelo hizo 95 llamadas.
+
+Modelos abiertos que se intentaron en la suscripción de Azure for Students:
+
+| Modelo | Resultado |
+| --- | --- |
+| Llama-3.3-70B-Instruct (Meta) | Desplegado; funciona con `--json-en-prompt` |
+| Phi-4 (Microsoft) | Desplegado; funciona con `--json-en-prompt` |
+| Mistral Small 3.1 | No se puede: se contrata por Marketplace y una suscripción gratuita no lo permite |
+| Llama 4 Scout | No se puede: Marketplace no lo ofrece en la región de la cuenta (MX) |
+| DeepSeek-V3.2, Llama 4 Maverick | Sin cuota en la suscripción |
+
 ## Resultado de la capa de código (ya corrido)
 
 | | Predicción: con error | Predicción: sin error |
